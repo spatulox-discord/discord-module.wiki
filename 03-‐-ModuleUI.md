@@ -34,8 +34,7 @@ client.once('ready', () => {
 - `client` → the Discord `Client` instance.  
 - `'YOUR_CHANNEL_ID_HERE'` → the text channel where the UI will be sent or edited.  
 
-- Sets up an internal cache file (`.dmcache/discord-modules.cache.json`) to remember the message ID.  
-- Attaches button handlers via `InteractionManager`.  
+- Sets up an internal cache file (`.dmcache/discord-modules.cache.json`) to remember the message ID.    
 - Fetches or sends the UI message automatically.  
 
 ---
