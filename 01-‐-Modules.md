@@ -134,3 +134,26 @@ Submodules of a MultiModule will be automatically registered<br>
 Note that the order of modules/submodule are important for the ModuleUI() class
 
 </details>
+
+## Module Registry
+
+⚠️ ⛔ `ModuleRegistry.setModuleManager()` should **NEVER** be used since it's handle automatically when creating the ModuleManager instance
+
+<details>
+<summary>Module/MultiModule instance</summary>
+
+### How to get an instance of any Module
+
+From anywhere in you code, you can request an instance of a module :
+```ts
+ModuleRegistry.getModule("module name")
+```
+
+You can also retrieve all the module
+```ts
+ModuleRegistry.getModules()
+```
+
+This can be used too know if the module is enabled or not
+
+</details>
