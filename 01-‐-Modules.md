@@ -125,9 +125,10 @@ client.once(Events.ClientReady, async () => {
    manager.register(new MyFeaturePack())
 })
 
+```
+
+
 Submodules of a MultiModule will be automatically registered
 Note that the order of modules/submodule are important for the ModuleUI() class
-
-```
 
 </details>
