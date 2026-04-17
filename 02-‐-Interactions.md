@@ -1,4 +1,3 @@
-## Overview
 ## Interaction Manager
 
 `InteractionsManager` is a centralized dispatcher for Discord interactions (`commands`, `buttons`, `modals`, `autocomplete`, `context menus`, etc.). It maps interaction IDs (custom IDs or command names) to handler functions and routes them automatically when an interaction is received.
@@ -77,7 +76,11 @@ import {Client} from 'discord.js';
 import {InteractionsManager} from './path/InteractionsManager';
 
 const client = new Client({ ... });
+
+client.once(Events.ClientReady, () => {
 const interactions = InteractionsManager.createOrGetInstance(client);
+interaction.registerSlash("slash_command_name", SlashCommandName.execute.bind(SlashCommandName)) // Where SlashCommandName is a class with a static `execute` method
+})
 ```
 
 This attaches the router to `interactionCreate` so every interaction is handled automatically.  
