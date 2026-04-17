@@ -4,8 +4,7 @@ You can create any nested module/multimodule inside multimodule, or just bare mo
 
 ## What is a Module/MultiModule ?
 - `Module` → single feature unit that can be enabled/disabled and exposes an event map.  
-- `MultiModule` → container module that groups several `Module` instances and shows them as a nested UI.  
-- Both integrate with `ModuleRegistry` and `ModuleManager` to expose themselves in a button‑based configuration panel.  
+- `MultiModule` → container module that groups several `Module` instances.  
 
 <br>
 
