@@ -130,7 +130,7 @@ client.once(Events.ClientReady, async () => {
 ```
 
 
-Submodules of a MultiModule will be automatically registered
+Submodules of a MultiModule will be automatically registered<br>
 Note that the order of modules/submodule are important for the ModuleUI() class
 
 </details>
