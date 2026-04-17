@@ -185,13 +185,6 @@ interactions.registerAutocomplete("search", async (interaction) => {
 
 </details>
 
-#### 3. Use inside modules / features
-
-You can call the register helpers anywhere in your code (modules, command files, utilities), as long as:
-
-- The interaction handler is associated with the correct `InteractionType`.  
-- The `name` uniquely identifies or patterns against the interaction you care about.  
-
 ### Typical usage patterns
 
 - Use `registerSlash()` for chat‑input commands.  
