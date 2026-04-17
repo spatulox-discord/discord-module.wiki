@@ -115,6 +115,8 @@ class MyFeaturePack extends MultiModule {
 <details>
     <summary>Registering a Module/MultiModule</summary>
 
+<br>
+
 One you bot is ready, you can register all the modules
 
 ```ts
