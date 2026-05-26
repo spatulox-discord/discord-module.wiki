@@ -83,6 +83,114 @@ Each `Events.[EventName]` inside the `events` getter can only be present one tim
 
 </details>
 
+<details>
+<summary>Module with built-in system, >= 0.8.0 </summary>
+
+## ModuleWithCache<TCache>
+
+Abstract generic class that extends `Module` with a typed persistent cache system. It handles reading, writing, and synchronizing a file-based cache, with concurrent write protection via a shared mutex.
+
+### Global architecture
+
+`ModuleWithCache` sits within the bot's module system: any module that needs to persist data extends this class instead of `Module` directly. The underlying `CacheManager` handles file serialization; this class exposes a high-level interface for subclasses.
+
+### Core behavior
+
+The subclass must declare `cacheKey` (cache filename) and `cacheData` (default value). All writes go through a static `SimpleMutex` shared across all instances, preventing race conditions. `syncCache()` is the main atomic operation: it updates the in-memory data, writes to disk, then re-reads to confirm.
+
+### Main methods
+
+- **Reading / initialization**: `loadCache()`, `readCache()` — load data from the file into `this.cacheData`.
+- **Writing / synchronization**: `writeCache()`, `syncCache(data)` — write `cacheData` to disk with mutex protection.
+- **Accessors**: getters `key` and `cache` to read `cacheKey` and `cacheData` from outside the class.
+- **Static utility methods**: `initCache`, `readCache`, `writeCache` — usable without an instance, handy for one-off operations.
+
+### Typical usage
+
+```ts
+// Defining a typed cache module
+interface GuildSettings {
+  prefix: string;
+  welcomeChannel: string | null;
+}
+
+class SettingsModule extends ModuleWithCache<GuildSettings> {
+  protected cacheKey = "guild_settings";
+  protected cacheData: GuildSettings = { prefix: "!", welcomeChannel: null };
+
+  async onLoad() {
+    await this.loadCache(); // Load from file on startup
+  }
+
+  async setPrefix(prefix: string) {
+    await this.syncCache({ ...this.cache, prefix }); // Atomic update
+  }
+}
+```
+
+```ts
+// Using static methods without an instance
+const existing = await ModuleWithCache.initCache("my_key", { count: 0 });
+const raw = await ModuleWithCache.readCache("my_key");
+await ModuleWithCache.writeCache("my_key", { count: 42 });
+```
+
+---
+
+## ModuleWithStaticCache
+
+Static variant of `ModuleWithCache`: all cache operations are class-level methods, requiring no instantiation. Designed for modules whose cache is shared globally rather than tied to a specific instance.
+
+### Global architecture
+
+It replaces `ModuleWithCache` in cases where a module has a single global state (e.g. bot configuration, active command list). The subclass declares `static cacheKey` and `static cacheData` directly on the class, and all access goes through `ClassName.method()`.
+
+### Core behavior
+
+An `assertOverridden()` guard checks at runtime that `cacheKey` and `cacheData` have been properly overridden — throwing an explicit error if not. Data is never tied to an instance..
+
+### Main methods
+
+- **Reading / initialization**: `loadCache()`, `readCache()` — load file data into `static cacheData`.
+- **Writing / synchronization**: `writeCache()`, `syncCache(data)` — with mutex built into `syncCache`.
+- **Accessors**: `getKey()`, `getCache()` — return the static `cacheKey` and `cacheData`.
+
+### Typical usage
+
+```ts
+// Defining a static cache module
+class BotConfigModule extends ModuleWithStaticCache {
+  static override cacheKey = "bot_config";
+  static override cacheData = { maintenanceMode: false, allowedGuilds: [] as string[] };
+
+  static async enableMaintenance() {
+    await this.syncCache({ ...this.cacheData, maintenanceMode: true });
+  }
+}
+
+// Load on bot startup
+await BotConfigModule.loadCache();
+```
+
+```ts
+// Reading and updating from a slash command handler
+client.on("interactionCreate", async (interaction) => {
+  if (!interaction.isChatInputCommand()) return;
+
+  const config = BotConfigModule.getCache();
+  if (config.maintenanceMode) {
+    return interaction.reply({ content: "Bot is under maintenance.", ephemeral: true });
+  }
+
+  await BotConfigModule.syncCache({
+    ...config,
+    allowedGuilds: [...config.allowedGuilds, interaction.guildId!],
+  });
+});
+```
+
+</details>
+
 ## MultiModule
 
 <details>
