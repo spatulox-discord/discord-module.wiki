@@ -84,7 +84,7 @@ Each `Events.[EventName]` inside the `events` getter can only be present one tim
 </details>
 
 <details>
-<summary>Module with built-in system, >= 0.8.0 </summary>
+<summary>Module with built-in cache system, >= 0.8.0 </summary>
 
 ## ModuleWithCache<TCache>
 
@@ -187,6 +187,61 @@ client.on("interactionCreate", async (interaction) => {
     allowedGuilds: [...config.allowedGuilds, interaction.guildId!],
   });
 });
+```
+
+</details>
+
+<details>
+<summary>Module with built-in cache system, >= 0.9.3</summary>
+
+## ModuleWithCachedMessage
+
+An abstract base class that manages a persistent Discord message tied to a module — automatically sending it if it doesn't exist yet, or editing it in place
+
+### Role in the architecture
+
+`ModuleWithCachedMessage` extends `ModuleWithCache`, which handles cache persistence to disk.
+
+### Core behavior
+
+- In the constructor or the top class, you need to call this.loadCache() in order to sync the cache in ram.
+- The message will be sent/update one, when the class is created (via it's constructor)
+- Inside the class or child class, you can use the `triggerUpdateMessage()` to manually trigger the update the message whenever it need to be updated
+
+### Methods to implement
+
+Subclasses must provide three abstract methods: `getChannel()` to resolve the target Discord channel, `buildMessage()` to construct the initial message payload, and `editMessage()` to produce the update payload. The split between build and edit allows different content structures for creation vs. updates.
+
+### Methods provided
+
+`triggerUpdateMessage()` is the only protected method subclasses should call — it dispatches internally to either `updateMessage()` or `sendMessage()` depending on whether `_message` is already set. The `message` getter exposes the current `Message` object for read-only access.
+
+### Instantiation
+
+Since the class is abstract, you instantiate a concrete subclass. Call `loadCache()` (inherited from `ModuleWithCache`) inside the subclass constructor to bootstrap the cache and trigger the message setup flow.
+
+### Typical usage
+
+```typescript
+// Concrete subclass managing a live "server status" message
+class StatusModule extends ModuleWithCachedMessage {
+  constructor(private guild: Guild) {
+    super();
+    this.loadCache(); // required: triggers loadCache → ensureMessageExist → send/edit
+  }
+
+  async getChannel() {
+    return this.guild.channels.cache.get("123456789") as GuildBasedChannel;
+  }
+
+  buildMessage(): MessageCreateOptions {
+    return { content: "🟢 Server is online." };
+  }
+
+  editMessage(): MessageEditOptions {
+    return { content: `🟢 Last updated: ${new Date().toISOString()}` };
+  }
+}
 ```
 
 </details>
