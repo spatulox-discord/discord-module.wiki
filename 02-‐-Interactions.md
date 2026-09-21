@@ -4,12 +4,12 @@
 
 ### Main concepts
 
-- `InteractionType` → discriminates interaction kinds (slash, button, modal, autocomplete, select menu, context menus, etc.).  
-- `InteractionMatchType` → how the identifier is matched:
-  - `EXACT` → full match (`"my_button_id"`).  
-  - `START_WITH` → prefix match (`"myprefix_"` matches any `myprefix_xxx`).  
-  - `END_WITH` → suffix match (`"_suffix"` matches any `xxx_suffix`).  
-- `InteractionsManager` → singleton that binds each type to its own map of handlers and routes events via `interactionCreate`.  
+- `InteractionType` -> discriminates interaction kinds (slash, button, modal, autocomplete, select menu, context menus, etc.).  
+- `InteractionMatchType` -> how the identifier is matched:
+  - `EXACT` -> full match (`"my_button_id"`).  
+  - `START_WITH` -> prefix match (`"myprefix_"` matches any `myprefix_xxx`).  
+  - `END_WITH` -> suffix match (`"_suffix"` matches any `xxx_suffix`). Fixed in `0.11.1`, it silently matched nothing before.  
+- `InteractionsManager` -> singleton that binds each type to its own map of handlers and routes events via `interactionCreate`.  
 
 ### Core methods
 
@@ -30,9 +30,9 @@ InteractionsManager.register(
 ): boolean
 ```
 Registers a handler for a specific interaction type and identifier.  
-- `name` → the key (command name or custom ID pattern).  
-- `func` → the function that receives the `Interaction` object.  
-- `matchType` → how it should be matched (`EXACT`, `START_WITH`, `END_WITH`).  
+- `name` -> the key (command name or custom ID pattern).  
+- `func` -> the function that receives the `Interaction` object.  
+- `matchType` -> how it should be matched (`EXACT`, `START_WITH`, `END_WITH`).  
 
 <details>
 <summary>Yapping about internal implementation</summary>
@@ -73,13 +73,13 @@ These are just sugar around `register(InteractionType.XXX, {name, func, matchTyp
 
 ```ts
 import {Client} from 'discord.js';
-import {InteractionsManager} from './path/InteractionsManager';
+import {InteractionsManager, InteractionMatchType} from "@spatulox/discord-module";
 
 const client = new Client({ ... });
 
 client.once(Events.ClientReady, () => {
 const interactions = InteractionsManager.createOrGetInstance(client);
-interaction.registerSlash("slash_command_name", SlashCommandName.execute.bind(SlashCommandName)) // Where SlashCommandName is a class with a static `execute` method
+interactions.registerSlash("slash_command_name", SlashCommandName.execute.bind(SlashCommandName)) // Where SlashCommandName is a class with a static `execute` method
 })
 ```
 
@@ -87,14 +87,14 @@ This attaches the router to `interactionCreate` so every interaction is handled 
 
 #### 2. Register handlers
 
-You can register interaction handlers either via **static class methods** or **non‑static (instance‑based) methods**. Both still fit the signature expected by `InteractionsManager`.
+You can register interaction handlers either via **static class methods** or **non-static (instance-based) methods**. Both still fit the signature expected by `InteractionsManager`.
 
 <details>
 <summary>Static classes</summary>
 
 <br>
 
-Use `static` methods when the logic is state‑less or uses shared state.
+Use `static` methods when the logic is state-less or uses shared state.
 
 ```ts
 class BtnModuleTestStatic {
@@ -120,7 +120,7 @@ interactionManager.registerButton(
 
 <br>
 
-Use instance methods when you need per‑instance state or dependency injection (e.g. per‑module or per‑guild logic).
+Use instance methods when you need per-instance state or dependency injection (e.g. per-module or per-guild logic).
 
 ```ts
 class BtnModuleTest {
@@ -187,9 +187,30 @@ interactions.registerAutocomplete("search", async (interaction) => {
 
 ### Typical usage patterns
 
-- Use `registerSlash()` for chat‑input commands.  
-- Use `registerButton()`, `registerSelectMenu()`, and `registerModal()` for component‑based responses.  
+- Use `registerSlash()` for chat-input commands.  
+- Use `registerButton()`, `registerSelectMenu()`, and `registerModal()` for component-based responses.  
 - Use `registerAutocomplete()` for autocomplete handlers.  
-- Use `EXACT` for static IDs; `START_WITH` / `END_WITH` for dynamically‑generated ones (e.g. module‑scoped interactions).  
+- Use `EXACT` for static IDs; `START_WITH` / `END_WITH` for dynamically-generated ones (e.g. module-scoped interactions).  
 
 This gives you a clean separation between routing logic and business logic, and makes it easy to reason about which interaction maps to which handler.  
+### Things to watch out for
+
+**An unmatched interaction throws.** If a custom id matches no registration at all, the dispatcher throws
+`No handler registered for "<id>"` inside the `InteractionCreate` listener, which surfaces as an unhandled
+rejection rather than a silent no-op. If your bot emits component ids that are not all declared here,
+register a `START_WITH` catch-all.
+
+**Handlers are called without a receiver.** Bind them, or wrap them in an arrow function, as shown in the
+examples above. Passing `new MyClass().method` directly loses `this`.
+
+**Reserved custom ids.** [[03 ‐ ModuleUI]] claims `dm_prev`, `dm_next`, `dm_go_back`, `dm_page` and the
+prefixes `toggle_`, `show_` and `settings_`. Avoid them for your own components.
+
+**Duplicate keys throw.** Registering the same name twice for the same interaction type raises
+`Duplicate entry when registering <TYPE>`.
+
+**Registering is not declaring.** `registerSlash()` only routes an incoming command to your handler. You
+still publish the command itself to Discord through the usual discord.js application command API.
+
+Modules can also own a settings button handled entirely by themselves, without going through the
+`InteractionsManager`. See [[04 ‐ Settings Pages]].
