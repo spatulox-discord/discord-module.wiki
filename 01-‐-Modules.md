@@ -123,7 +123,7 @@ you did not bind it, `this` is `undefined` at call time:
 | `instance: Module \| undefined` | Resolves this module through the registry |
 | `hasSettings: boolean` | `true` when `openSettings()` is overridden |
 | `openSettings(interaction)` | Override it to get a settings page, see [[04 ‐ Settings Pages]] |
-| `createModuleUI(): SectionBuilder` | Override to customise how the module renders in the UI |
+| `createModuleUI(): SectionBuilder` | Override to customise how the module renders in the UI (dangerous behaviour) |
 
 Enabling and disabling is instant and costs nothing: every handler is bound to the client **once**, at
 registration time, wrapped in an `if (module.enabled)` guard. No listener is ever added or removed while

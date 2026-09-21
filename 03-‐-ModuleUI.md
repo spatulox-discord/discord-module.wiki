@@ -74,9 +74,11 @@ every restart.
 - A plain module shows its enable/disable button directly.
 - A module that overrides `openSettings()` also gets a ⚙️ button on its page. See
   [[04 ‐ Settings Pages]].
+- A module that overrides `createModuleUI()` draws its own section.
 
 Discord caps the number of components per message, so the panel paginates automatically past 40
-components, using the `dm_prev` / `dm_next` buttons.
+components, using the `dm_prev` / `dm_next` buttons. Every `TextDisplay` a module adds counts against that
+budget.
 
 After 2 minutes of inactivity the panel resets to the root page, so it is never left sitting on a
 submenu someone opened hours ago.
